@@ -1,0 +1,48 @@
+{
+ "auroc_table": [
+  {
+   "signal": "NLI 校验分 v_min（现状）",
+   "key": "v_min",
+   "auroc": 0.6119
+  },
+  {
+   "signal": "NLI 校验分 v_overall（现状）",
+   "key": "v_overall",
+   "auroc": 0.5765
+  },
+  {
+   "signal": "文档级词面覆盖（扁平）",
+   "key": "doc_cov_min",
+   "auroc": 0.7977
+  },
+  {
+   "signal": "句子级 1-hop 支撑（消融）",
+   "key": "support_min_1hop",
+   "auroc": 0.7997
+  },
+  {
+   "signal": "A* ≤2 跳证据路径（本模块）",
+   "key": "support_min",
+   "auroc": 0.7964
+  },
+  {
+   "signal": "MCTS 证据路径（对照）",
+   "key": "support_min_mcts",
+   "auroc": 0.7964
+  }
+ ],
+ "cost": {
+  "astar_mean_expansions": 14.66,
+  "mcts_mean_expansions": 167.41,
+  "astar_mean_ms": 0.143,
+  "mcts_mean_ms": 0.564,
+  "astar_mean_hops": 0.236,
+  "support_path_rate": 0.9878,
+  "mean_support_min_1hop": 0.3879,
+  "mean_support_min_astar": 0.4053,
+  "mean_support_mean_1hop": 0.441,
+  "mean_support_mean_astar": 0.4597,
+  "claims_total": 344,
+  "claims_gaining_by_bridge": 65
+ }
+}
