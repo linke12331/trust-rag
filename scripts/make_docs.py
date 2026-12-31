@@ -104,14 +104,16 @@ def case_md() -> None:
         L.append(f"- 保留证据文档：{r['used_doc_ids']}")
         L.append(f"- 陈述共 {len(reps)} 条（实质 {len(sub)} 条，"
                  f"元说明豁免 {len(reps) - len(sub)} 条）：")
+        pc_iter = iter(s.per_claim)
         for c in reps:
-            flag = "（元说明，骨干校验器豁免，不计入支撑度）" if c.get("exempt_meta_statement") else ""
-            L.append(f"  - 陈述：{c['claim']}{flag}")
-        for pc in s.per_claim:
-            L.append(f"  - 支撑度 {pc['support']:.3f}，跳数 {pc['hops']}，"
-                     f"路径文档 {pc['path_docs']}")
+            if c.get("exempt_meta_statement"):
+                L.append(f"  - 陈述（元说明，骨干校验器豁免，不计入支撑度）：{c['claim']}")
+                continue
+            pc = next(pc_iter)
+            L.append(f"  - 陈述：{c['claim']}")
+            L.append(f"    · 支撑度 {pc['support']:.3f}，跳数 {pc['hops']}，路径文档 {pc['path_docs']}")
             for t in pc["path_text"][:2]:
-                L.append(f"    - 支撑句：{t[:140]}")
+                L.append(f"    · 支撑句：{t[:140]}")
         L.append("")
     with open(os.path.join(DOCS, "案例_证据路径.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(L) + "\n")

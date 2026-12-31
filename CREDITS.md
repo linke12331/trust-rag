@@ -25,8 +25,8 @@
 | ③ 五档决策码 + 显式弃权 | `src/trustrag/decision.py` | 把混合推理的"定域—定序—定策"迁移到 RAG：三路信号秩融合（0.50/0.30/0.20）、五档决策码 + 显式弃权、风险-覆盖/AURC 与代价敏感收益核算；并沿用骨干校验器对"元说明陈述"的豁免规则（主口径），把含元说明的口径作为敏感性分析 |
 | 评测与出图 | `scripts/run_all.py`、`scripts/make_figures.py`、`scripts/selfcheck.py` | 全部实验脚本、5 张论文图与自检脚本均由本人编写，一键可复现（约 1 秒，纯 numpy） |
 | 系统实现（前端） | `dashboard/index.html`、`scripts/build_dashboard.py` | 离线交互看板：指标卡 + 5 张图 + 246 题可筛选案例表，单文件无 CDN |
-| 项目运行 DEMO | `scripts/make_demo_video.py`、`docs/…_DEMO.mp4`、`docs/DEMO_字幕.srt` | 57.7 s / 1080p / 6 分镜，画面直接嵌入本文真实图表，AI 旁白与字幕 |
-| 课程论文 | 仓库 `docs/…docx / .pdf / .doc`（源码 `work/期末论文/paper/content.txt`） | 按课程模版六章撰写，正文约 1.2 万字、5 表 5 图 14 篇参考文献 |
+| 项目运行 DEMO | `scripts/make_demo_video.py`、`docs/…_DEMO.mp4`、`docs/DEMO_字幕.srt` | 50.8 s / 1080p / 6 分镜，含真实终端输出与看板筛选截图，AI 旁白与字幕 |
+| 课程论文 | 仓库 `docs/…docx / .pdf / .doc`（源码 `work/期末论文/paper/content.txt`） | 按课程模版六章撰写，正文约 1.5 万字、5 表 5 图 14 篇参考文献（A4、18 页） |
 | 关键结论 | 见 `README.md` / `docs/结果摘要.md` | 发现"神经 NLI 校验分与答案正确性几乎无关（AUROC 0.577/0.612）"；主口径下证据支撑度 AUROC 0.643、校准 AUROC 0.752，五档决策把覆盖率 0.659 下的误答率由 0.226 降到 0.124；并自查纠正了"元说明陈述被计入支撑度"的口径问题（敏感性口径 0.796） |
 
 ## 三、外部数据与工具
@@ -43,4 +43,4 @@ python scripts/run_all.py        # 三组实验 → experiments/out/
 python scripts/make_figures.py   # 五张图 → figures/
 ```
 
-论文中出现的所有数字均可由上述两条命令重算得到。
+新增模块的所有数字可由 scripts/run_all.py 重算；5.1 节负结果由 scripts/run_neg_result.py 重算；骨干系统的数字（表 2）引自交付包 summary.json，不在重算范围内。

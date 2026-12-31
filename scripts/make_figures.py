@@ -89,7 +89,7 @@ def fig3():
         ("risk_calibrated_prob", "校准概率（p_hat）", "-", "calibrated_prob"),
         ("risk_support", "证据支撑度 support_min", "-.", "evidence_support"),
     ]:
-        ax.plot(cov, rc[key], style, label=f"{label}  AURC={aurc[aurc_key]:.3f}")
+        ax.plot(cov, rc[key], style, label=f"{label}  AURC={aurc[aurc_key]:.4f}")
     ax.set_xlabel("覆盖率（作答比例）")
     ax.set_ylabel("误答率（作答中答错的比例）")
     ax.legend(fontsize=8)
@@ -113,8 +113,8 @@ def fig4():
     ax.bar(x - 0.2, cov, 0.4, label="覆盖率", color="#5dade2")
     ax.bar(x + 0.2, wr, 0.4, label="作答时误答率", color="#e59866")
     for i, (c, w) in enumerate(zip(cov, wr)):
-        ax.text(i - 0.2, c + 0.01, f"{c:.3f}", ha="center", fontsize=8)
-        ax.text(i + 0.2, w + 0.01, f"{w:.3f}", ha="center", fontsize=8)
+        ax.text(i - 0.2, c + 0.01, f"{c:.4f}", ha="center", fontsize=8)
+        ax.text(i + 0.2, w + 0.01, f"{w:.4f}", ha="center", fontsize=8)
     ax.set_xticks(x)
     ax.set_xticklabels(labels)
     ax.set_ylim(0, 1.15)
