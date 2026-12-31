@@ -2,3 +2,6 @@ __pycache__/
 *.pyc
 .venv/
 .DS_Store
+
+# DEMO 视频构建中间产物
+docs/_demo_build/

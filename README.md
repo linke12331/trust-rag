@@ -105,6 +105,7 @@ trust-rag/
 │   ├─ run_all.py            三组实验一键运行
 │   ├─ make_figures.py       五张论文用图
 │   ├─ build_dashboard.py    生成离线交互看板
+│   ├─ make_demo_video.py    生成 ≤60 秒 DEMO 视频（需 edge-tts + imageio-ffmpeg）
 │   └─ selfcheck.py          数据与指标自检
 ├─ dashboard/index.html      离线交互看板（指标卡 + 图 1–5 + 246 题可筛选案例表）
 ├─ experiments/out/          实验结果（json / csv）与证据路径样例
@@ -119,6 +120,8 @@ trust-rag/
 |---|---|
 | `docs/202425220211_梁焯毅_面向低资源汉语方言的可信检索增强推理.docx` | 期末课程论文（Word，按课程模版六章结构） |
 | `docs/202425220211_梁焯毅_面向低资源汉语方言的可信检索增强推理.pdf` | 同一论文的 PDF |
+| `docs/202425220211_梁焯毅_面向低资源汉语方言的可信检索增强推理.doc` | 同一论文的 Word 97-2003 版本（按命名要求 `学号_姓名_论文名.doc` 备一份） |
+| `docs/202425220211_梁焯毅_DEMO.mp4` + `docs/DEMO_字幕.srt` | 项目运行 DEMO 视频（57.7 s / 1080p / 6 分镜 / AI 旁白 + 字幕） |
 | `docs/结果摘要.md` | 论文第 4 章表 1–3（由实验 json 自动汇总） |
 | `docs/案例_证据路径.md` | 正 / 误两例的证据链 case study |
 | `CREDITS.md` | 小组前期基础与本人新增工作的边界声明 |

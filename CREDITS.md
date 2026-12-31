@@ -23,7 +23,10 @@
 | ① 陈述级证据路径搜索 | `src/trustrag/evidence.py` | 全新实现：句子级证据图、A*（启发式 = 1 − 覆盖度，≤2 跳）、MCTS（UCT + rollout）及三级消融基线（文档级 / 1-hop / 2-hop） |
 | ② 置信度校准 | `src/trustrag/calibration.py` | 把"Tukey 幂变换 + Top-K 统计矩迁移"从特征校准迁移到**置信度分数校准**，并实现 5 折交叉拟合（out-of-fold）与 ECE/Brier/log-loss 评测 |
 | ③ 五档决策码 + 显式弃权 | `src/trustrag/decision.py` | 把混合推理的"定域—定序—定策"迁移到 RAG：三路信号秩融合（0.50/0.30/0.20）、六档输出、风险-覆盖/AURC 与代价敏感收益核算 |
-| 评测与出图 | `scripts/run_all.py`、`scripts/make_figures.py` | 全部实验脚本与 5 张论文图均由本人编写，一键可复现（约 1 秒，纯 numpy） |
+| 评测与出图 | `scripts/run_all.py`、`scripts/make_figures.py`、`scripts/selfcheck.py` | 全部实验脚本、5 张论文图与自检脚本均由本人编写，一键可复现（约 1 秒，纯 numpy） |
+| 系统实现（前端） | `dashboard/index.html`、`scripts/build_dashboard.py` | 离线交互看板：指标卡 + 5 张图 + 246 题可筛选案例表，单文件无 CDN |
+| 项目运行 DEMO | `scripts/make_demo_video.py`、`docs/…_DEMO.mp4`、`docs/DEMO_字幕.srt` | 57.7 s / 1080p / 6 分镜，画面直接嵌入本文真实图表，AI 旁白与字幕 |
+| 课程论文 | 仓库 `docs/…docx / .pdf / .doc`（源码 `work/期末论文/paper/content.txt`） | 按课程模版六章撰写，正文约 1.2 万字、5 表 5 图 14 篇参考文献 |
 | 关键结论 | 见 `README.md` / `docs/结果摘要.md` | 发现"神经 NLI 校验分与答案正确性几乎无关（AUROC 0.58–0.61）"，并以证据支撑度（AUROC 0.796）+ 校准 + 弃权把误答率从 0.226 降到 0.117 |
 
 ## 三、外部数据与工具
