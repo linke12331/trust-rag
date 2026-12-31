@@ -234,6 +234,31 @@ def exp2(samples) -> Dict:
     results["M1_calib_nli_primary"] = calibration_report(p_main, y)
     results["M2_calib_support_primary"] = calibration_report(p_sup, y)
 
+    # 多随机划分的稳定性：ECE 在 n=246、10 箱下方差较大，这里给出 20 次重复的均值 ± 标准差
+    seed_stats = {}
+    for name, X in (("M1", X_full), ("M2", X_support)):
+        eces, briers, lls, aucs = [], [], [], []
+        for seed in range(20):
+            p_oof = cross_fit_proba(X, y, n_splits=5, seed=seed)
+            rep = calibration_report(p_oof, y)
+            eces.append(rep["ece"]); briers.append(rep["brier"])
+            lls.append(rep["log_loss"]); aucs.append(rep["auroc"])
+        seed_stats[name] = {
+            "n_seeds": 20,
+            "ece_mean": round(float(np.mean(eces)), 4), "ece_std": round(float(np.std(eces)), 4),
+            "brier_mean": round(float(np.mean(briers)), 4), "brier_std": round(float(np.std(briers)), 4),
+            "log_loss_mean": round(float(np.mean(lls)), 4), "log_loss_std": round(float(np.std(lls)), 4),
+            "auroc_mean": round(float(np.mean(aucs)), 4), "auroc_std": round(float(np.std(aucs)), 4),
+        }
+    for name, key in (("B0", "v_overall"), ("B1", "v_min"), ("B3", "support_min")):
+        conf = np.array([s[key] for s in samples], dtype=float)
+        rep = calibration_report(conf, y)
+        seed_stats[name] = {"ece_mean": round(rep["ece"], 4), "ece_std": 0.0,
+                            "brier_mean": round(rep["brier"], 4), "brier_std": 0.0,
+                            "log_loss_mean": round(rep["log_loss"], 4), "log_loss_std": 0.0,
+                            "auroc_mean": round(rep["auroc"], 4), "auroc_std": 0.0,
+                            "note": "无需拟合，值为定值"}
+
     curves = {}
     edges = np.linspace(0, 1, 11)
     for name, conf in [
@@ -248,7 +273,7 @@ def exp2(samples) -> Dict:
                 rc.append([float(conf[m].mean()), float(y[m].mean()), int(m.sum())])
         curves[name] = rc
 
-    return {"metrics": results, "reliability_curves": curves,
+    return {"metrics": results, "reliability_curves": curves, "seed_stability": seed_stats,
             "oof_prob": p_sup.tolist(), "oof_prob_main": p_main.tolist()}
 
 
@@ -352,7 +377,8 @@ def main() -> None:
     with open(os.path.join(OUT, "exp1_path_search.json"), "w", encoding="utf-8") as f:
         json.dump(e1, f, ensure_ascii=False, indent=1)
     with open(os.path.join(OUT, "exp2_calibration.json"), "w", encoding="utf-8") as f:
-        json.dump({"metrics": e2["metrics"], "reliability_curves": e2["reliability_curves"]},
+        json.dump({"metrics": e2["metrics"], "reliability_curves": e2["reliability_curves"],
+                   "seed_stability": e2["seed_stability"]},
                   f, ensure_ascii=False, indent=1)
     with open(os.path.join(OUT, "exp3_decision.json"), "w", encoding="utf-8") as f:
         json.dump(e3, f, ensure_ascii=False, indent=1)

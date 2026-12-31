@@ -202,5 +202,62 @@
     85
    ]
   ]
+ },
+ "seed_stability": {
+  "M1": {
+   "n_seeds": 20,
+   "ece_mean": 0.1041,
+   "ece_std": 0.0162,
+   "brier_mean": 0.1588,
+   "brier_std": 0.01,
+   "log_loss_mean": 0.5506,
+   "log_loss_std": 0.0538,
+   "auroc_mean": 0.7206,
+   "auroc_std": 0.0424
+  },
+  "M2": {
+   "n_seeds": 20,
+   "ece_mean": 0.1017,
+   "ece_std": 0.0248,
+   "brier_mean": 0.1538,
+   "brier_std": 0.0117,
+   "log_loss_mean": 0.4928,
+   "log_loss_std": 0.0384,
+   "auroc_mean": 0.7721,
+   "auroc_std": 0.024
+  },
+  "B0": {
+   "ece_mean": 0.1065,
+   "ece_std": 0.0,
+   "brier_mean": 0.1853,
+   "brier_std": 0.0,
+   "log_loss_mean": 1.0843,
+   "log_loss_std": 0.0,
+   "auroc_mean": 0.5765,
+   "auroc_std": 0.0,
+   "note": "无需拟合，值为定值"
+  },
+  "B1": {
+   "ece_mean": 0.0975,
+   "ece_std": 0.0,
+   "brier_mean": 0.1811,
+   "brier_std": 0.0,
+   "log_loss_mean": 1.066,
+   "log_loss_std": 0.0,
+   "auroc_mean": 0.6119,
+   "auroc_std": 0.0,
+   "note": "无需拟合，值为定值"
+  },
+  "B3": {
+   "ece_mean": 0.3221,
+   "ece_std": 0.0,
+   "brier_mean": 0.2795,
+   "brier_std": 0.0,
+   "log_loss_mean": 0.8624,
+   "log_loss_std": 0.0,
+   "auroc_mean": 0.6429,
+   "auroc_std": 0.0,
+   "note": "无需拟合，值为定值"
+  }
  }
 }

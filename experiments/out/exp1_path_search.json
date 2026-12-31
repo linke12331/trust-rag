@@ -44,9 +44,9 @@
  "cost": {
   "astar_mean_expansions": 14.82,
   "mcts_mean_expansions": 167.48,
-  "astar_mean_ms_per_sample": 0.122,
-  "astar_ms_per_claim": 0.097,
-  "mcts_mean_ms_per_sample": 0.505,
+  "astar_mean_ms_per_sample": 0.137,
+  "astar_ms_per_claim": 0.109,
+  "mcts_mean_ms_per_sample": 0.552,
   "astar_mean_hops": 0.251,
   "sample_path_rate": 0.9634,
   "samples_with_path": 237,
