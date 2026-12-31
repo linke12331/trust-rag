@@ -11,38 +11,55 @@
    "auroc": 0.5765
   },
   {
-   "signal": "文档级词面覆盖（扁平）",
+   "signal": "文档级词面覆盖（扁平，消融）",
    "key": "doc_cov_min",
-   "auroc": 0.7977
+   "auroc": 0.6478
   },
   {
    "signal": "句子级 1-hop 支撑（消融）",
    "key": "support_min_1hop",
-   "auroc": 0.7997
+   "auroc": 0.6476
   },
   {
    "signal": "A* ≤2 跳证据路径（本模块）",
    "key": "support_min",
-   "auroc": 0.7964
+   "auroc": 0.6429
   },
   {
    "signal": "MCTS 证据路径（对照）",
    "key": "support_min_mcts",
+   "auroc": 0.6429
+  },
+  {
+   "signal": "〔敏感性〕A* 路径，含元说明陈述",
+   "key": "support_min_all",
    "auroc": 0.7964
+  },
+  {
+   "signal": "〔敏感性〕文档级覆盖，含元说明陈述",
+   "key": "doc_cov_min_all",
+   "auroc": 0.7977
   }
  ],
  "cost": {
-  "astar_mean_expansions": 14.66,
-  "mcts_mean_expansions": 167.41,
-  "astar_mean_ms": 0.143,
-  "mcts_mean_ms": 0.564,
-  "astar_mean_hops": 0.236,
-  "support_path_rate": 0.9878,
-  "mean_support_min_1hop": 0.3879,
-  "mean_support_min_astar": 0.4053,
-  "mean_support_mean_1hop": 0.441,
-  "mean_support_mean_astar": 0.4597,
-  "claims_total": 344,
-  "claims_gaining_by_bridge": 65
+  "astar_mean_expansions": 14.82,
+  "mcts_mean_expansions": 167.48,
+  "astar_mean_ms_per_sample": 0.122,
+  "astar_ms_per_claim": 0.097,
+  "mcts_mean_ms_per_sample": 0.505,
+  "astar_mean_hops": 0.251,
+  "sample_path_rate": 0.9634,
+  "samples_with_path": 237,
+  "statement_path_rate": 0.9968,
+  "statements_total": 308,
+  "statements_with_path": 307,
+  "claims_exempt_total": 36,
+  "samples_with_exempt": 35,
+  "mean_support_min_1hop": 0.4243,
+  "mean_support_min_astar": 0.4437,
+  "claims_gaining_by_bridge": 64,
+  "〔敏感性〕statement_path_rate": 0.9564,
+  "〔敏感性〕statements_total": 344,
+  "〔敏感性〕statements_with_path": 329
  }
 }

@@ -41,7 +41,6 @@ def fig1():
     ax.axvline(0.5, ls="--", lw=1, color="gray")
     ax.set_xlim(0.4, 0.95)
     ax.set_xlabel("AUROC（预测答案是否正确）")
-    ax.set_title("图1  不同证据信号的判别力：NLI 校验分 vs 证据路径支撑度")
     fig.tight_layout()
     fig.savefig(os.path.join(FIG, "fig1_signal_auroc.png"), dpi=300)
     plt.close(fig)
@@ -54,22 +53,23 @@ def fig2():
     ax.plot([0, 1], [0, 1], ls="--", color="gray", label="完美校准")
     for name, label in [
         ("B0_v_overall", "现状：NLI 校验分 v_overall"),
-        ("M1_calib_nli_primary", "本模块：Tukey+矩迁移+logistic"),
+        ("M1_calib_nli_primary", "本模块 M1：Tukey+矩迁移+logistic"),
     ]:
         rc = curves[name]
         xs = [p[0] for p in rc]
         ys = [p[1] for p in rc]
         ax.plot(xs, ys, marker="o", label=label)
     m = e2["metrics"]
-    txt = (
-        f"ECE: {m['B0_v_overall']['ece']:.3f} → {m['M2_calib_support_primary']['ece']:.3f}\n"
-        f"Brier: {m['B0_v_overall']['brier']:.3f} → {m['M2_calib_support_primary']['brier']:.3f}\n"
-        f"Brier: {m['B0_v_overall']['brier']:.3f} → {m['M1_calib_nli_primary']['brier']:.3f} (M1)"
-    )
+    m1 = m["M1_calib_nli_primary"]
+    b0 = m["B0_v_overall"]
+    txt = "\n".join([
+        "B0 现状：ECE=%.3f  Brier=%.3f" % (b0["ece"], b0["brier"]),
+        "M1 本模块：ECE=%.3f  Brier=%.3f" % (m1["ece"], m1["brier"]),
+        "log-loss %.3f -> %.3f" % (b0["log_loss"], m1["log_loss"]),
+    ])
     ax.text(0.03, 0.78, txt, fontsize=8, va="top")
     ax.set_xlabel("置信度")
     ax.set_ylabel("实际正确率")
-    ax.set_title("图2  可靠性曲线（5 折交叉拟合）")
     ax.legend(fontsize=8, loc="lower right")
     ax.set_xlim(0, 1)
     ax.set_ylim(0, 1)
@@ -92,7 +92,6 @@ def fig3():
         ax.plot(cov, rc[key], style, label=f"{label}  AURC={aurc[aurc_key]:.3f}")
     ax.set_xlabel("覆盖率（作答比例）")
     ax.set_ylabel("误答率（作答中答错的比例）")
-    ax.set_title("图3  风险-覆盖曲线：自动弃权的收益（融合分 AURC=%.3f）" % aurc["fused"])
     ax.legend(fontsize=8)
     ax.invert_xaxis()
     fig.tight_layout()
@@ -105,7 +104,7 @@ def fig4():
     p0 = e3["P0_no_abstention"]
     p1 = e3["P1_verifier_threshold"]
     p2 = e3["P2_five_level_decision"]
-    labels = ["P0 系统原样\n(不弃权)", "P1 校验分阈值\n(τ=%.2f)" % p1.get("tau", 0.9), "P2 五档决策\n+显式弃权"]
+    labels = ["P0 系统原样", "P1 校验分阈值\n(τ=%.2f)" % p1.get("tau", 0.9), "P2 五档决策\n+显式弃权"]
     cov = [p0["coverage"], p1.get("coverage", 0), p2["coverage"]]
     wr = [p0["wrong_rate_when_answering"], p1.get("wrong_rate_when_answering", 0),
           p2["wrong_rate_when_answering"]]
@@ -119,7 +118,6 @@ def fig4():
     ax.set_xticks(x)
     ax.set_xticklabels(labels)
     ax.set_ylim(0, 1.15)
-    ax.set_title("图4  三种弃权策略：覆盖率与误答率的权衡")
     ax.legend(fontsize=8)
     fig.tight_layout()
     fig.savefig(os.path.join(FIG, "fig4_policies.png"), dpi=300)
@@ -138,7 +136,6 @@ def fig5():
     ax.hist(bad, bins=bins, alpha=0.65, label=f"答案错误 (n={len(bad)})", color="#c0392b")
     ax.set_xlabel("最小证据支撑度 min support")
     ax.set_ylabel("样本数")
-    ax.set_title("图5  证据支撑度对答案正确性的区分")
     ax.legend(fontsize=8)
     fig.tight_layout()
     fig.savefig(os.path.join(FIG, "fig5_support_hist.png"), dpi=300)

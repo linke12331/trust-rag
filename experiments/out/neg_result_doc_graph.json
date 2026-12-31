@@ -1,0 +1,23 @@
+{
+ "noise00": {
+  "docs": 196,
+  "graph_avg_degree": 0.847,
+  "graph_candidate_pairs": 11665,
+  "bm25_recall@1": 0.9675,
+  "bm25_recall@3": 0.9878
+ },
+ "noise30": {
+  "docs": 255,
+  "graph_avg_degree": 0.957,
+  "graph_candidate_pairs": 18373,
+  "bm25_recall@1": 0.9675,
+  "bm25_recall@3": 0.9797
+ },
+ "noise50": {
+  "docs": 294,
+  "graph_avg_degree": 1.272,
+  "graph_candidate_pairs": 24250,
+  "bm25_recall@1": 0.9675,
+  "bm25_recall@3": 0.9797
+ }
+}

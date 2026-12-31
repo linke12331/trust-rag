@@ -8,6 +8,7 @@
 """
 from __future__ import annotations
 
+import base64
 import csv
 import json
 import os
@@ -50,6 +51,8 @@ HEAD = """<!DOCTYPE html>
  .scroll{max-height:520px;overflow:auto;border:1px solid #24313f;border-radius:10px}
  code{color:#9ecbff}
  .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+ body.compact .cards, body.compact .two, body.compact figure {display:none}
+ body.compact .scroll{max-height:none}
  @media(max-width:900px){.two{grid-template-columns:1fr}}
 </style>
 </head>
@@ -68,7 +71,8 @@ TAIL = """
 const DATA = __DATA__;
 const buttonBar = document.getElementById('codebar');
 const codes = Object.keys(DATA.codes);
-const state = {code: 'ALL', q: ''};
+const params = new URLSearchParams(location.search);
+const state = {code: params.get('code') || 'ALL', q: params.get('q') || ''};
 function render(){
   const rows = DATA.rows.filter(r =>
       (state.code === 'ALL' || r.code === state.code) &&
@@ -87,9 +91,13 @@ codes.concat(['ALL']).forEach(c => {
   b.onclick = () => { state.code = c;
       [...buttonBar.querySelectorAll('button')].forEach(x => x.classList.remove('on'));
       b.classList.add('on'); render(); };
-  if (c === 'ALL') b.classList.add('on');
+  if (c === state.code) b.classList.add('on');
   buttonBar.appendChild(b);
 });
+document.getElementById('q').value = state.q;
+if (params.get('view') === 'table') {
+  document.body.classList.add('compact');
+}
 document.getElementById('q').addEventListener('input', e => { state.q = e.target.value.trim(); render(); });
 render();
 </script>
@@ -130,7 +138,8 @@ def main() -> None:
     ]
     html.append('<div class="two">')
     for name, cap in figs:
-        html.append(f'<figure><img src="../figures/{name}" alt="{name}">'
+        b64 = base64.b64encode(open(os.path.join(ROOT, "figures", name), "rb").read()).decode()
+        html.append(f'<figure><img src="data:image/png;base64,{b64}" alt="{name}">'
                     f'<figcaption>{cap}</figcaption></figure>')
     html.append("</div>")
 
@@ -140,7 +149,7 @@ def main() -> None:
                     f'<div class="d">{n/len(rows)*100:.1f}%</div></div>')
     html.append("</div>")
 
-    html.append('<h2>逐题案例（可筛选）</h2>')
+    html.append('<h2 id="cases">逐题案例（可筛选；也支持 URL 参数 ?code=码&amp;q=关键词 预置状态）</h2>')
     html.append('<div class="toolbar"><span id="codebar"></span>'
                 '<input id="q" placeholder="搜索 sample_id，如 0014" />'
                 '&nbsp;<span class="sub">命中 <b id="cnt">0</b> 条</span></div>')

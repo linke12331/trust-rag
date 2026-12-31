@@ -1,4 +1,4 @@
-"""仓库自检：数据齐备性 + 一键复现结果与 README 中数字的一致性。"""
+"""仓库自检：数据齐备性 + 结果文件齐备性 + 打印关键指标（供与 README / 论文人工核对）。"""
 from __future__ import annotations
 
 import hashlib
@@ -27,6 +27,8 @@ REQUIRED_OUT = [
     "exp1_path_search.json",
     "exp2_calibration.json",
     "exp3_decision.json",
+    "sensitivity_all_claims.json",
+    "neg_result_doc_graph.json",
     "samples_full.csv",
     "path_examples.json",
 ]
@@ -78,10 +80,13 @@ def main() -> int:
         e1 = json.load(open(os.path.join(OUT, "exp1_path_search.json"), encoding="utf-8"))
         e2 = json.load(open(os.path.join(OUT, "exp2_calibration.json"), encoding="utf-8"))
         e3 = json.load(open(os.path.join(OUT, "exp3_decision.json"), encoding="utf-8"))
-        print("== 关键指标摘要（应与 README 一致） ==")
-        print("  NLI v_overall AUROC :", round(e1["auroc_table"][1]["auroc"], 4))
-        print("  A* 支撑度 AUROC      :", round(e1["auroc_table"][4]["auroc"], 4))
-        print("  B0 ECE              :", round(e2["metrics"]["B0_v_overall"]["ece"], 4))
+        print("== 关键指标摘要（与 README / 论文第 4 章人工核对用） ==")
+        au = {r["key"]: r["auroc"] for r in e1["auroc_table"]}
+        print("  NLI v_overall AUROC :", au["v_overall"])
+        print("  A* 支撑度 AUROC(主)  :", au["support_min"])
+        print("  A* 支撑度 AUROC(含元说明):", au["support_min_all"])
+        print("  B0 ECE / Brier      :", round(e2["metrics"]["B0_v_overall"]["ece"], 4), "/",
+              round(e2["metrics"]["B0_v_overall"]["brier"], 4))
         print("  M1 ECE / Brier      :", round(e2["metrics"]["M1_calib_nli_primary"]["ece"], 4),
               "/", round(e2["metrics"]["M1_calib_nli_primary"]["brier"], 4))
         print("  P2 覆盖率 / 误答率   :", round(e3["P2_five_level_decision"]["coverage"], 4),

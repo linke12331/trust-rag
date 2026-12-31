@@ -14,7 +14,6 @@
     SUPPORTED        支撑与置信均在阈值之上，但未达 CONFIRMED
     UNCERTAIN_ONLY   有证据但支撑弱，只有不确定性信号在支撑
     CONFLICTING      多条原子陈述，最小支撑极低（陈述之间不自洽）
-    FORCED_ANSWER    没有任何证据仍被迫作答（系统无法弃权）
     ABSTAIN          显式拒答：证据不足/自相矛盾，宁可不说
 """
 from __future__ import annotations
@@ -26,7 +25,7 @@ import numpy as np
 
 WEIGHTS = {"support": 0.50, "prob": 0.30, "nli": 0.20}
 
-CODE_ORDER = ["CONFIRMED", "SUPPORTED", "UNCERTAIN_ONLY", "CONFLICTING", "FORCED_ANSWER", "ABSTAIN"]
+CODE_ORDER = ["CONFIRMED", "SUPPORTED", "UNCERTAIN_ONLY", "CONFLICTING", "ABSTAIN"]
 
 
 def rank_normalise(x: Sequence[float]) -> np.ndarray:

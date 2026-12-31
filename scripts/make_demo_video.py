@@ -1,16 +1,15 @@
-"""生成 ≤60 秒的项目运行 DEMO 视频（1920×1080，AI 旁白 + 字幕 + 真实图表）。
+"""生成 ≤60 秒的项目运行 DEMO 视频（1920×1080，AI 旁白 + 字幕）。
 
-流水线：
-  1. 用 Pillow 把 6 个分镜画成 Slide PNG（深色主题，直接嵌入 figures/ 里的真实图）；
-  2. 用 edge-tts 逐分镜合成中文旁白（zh-CN-XiaoxiaoNeural），解码为 wav 取精确时长；
-  3. 拼接音轨，按每个分镜的时长把静态图编成片段，合并成 mp4；
-  4. 写出 sidecar 字幕 srt；总时长超过 60 秒时自动提高语速重来一次。
+与第一版（纯幻灯片）的区别：本版加入**程序运行实录**画面——
+  · 终端场景：现场执行 `python scripts/run_all.py`，把真实 stdout 渲染成终端画面；
+  · 看板场景：用无头 Edge 打开 `dashboard/index.html?code=CONFLICTING&q=0013`，
+    截取真实交互状态（筛选决策码 + 搜索 sample_id）的截图。
 
-用法（需联网与 pip install edge-tts imageio-ffmpeg）：
-    python scripts/make_demo_video.py
-输出：
-    docs/202425220211_梁焯毅_DEMO.mp4
-    docs/DEMO_字幕.srt
+流水线：Pillow 画幻灯片 / 终端 / 浏览器框 → edge-tts 合成旁白 → imageio-ffmpeg 合成 mp4。
+
+依赖（联网）：pip install edge-tts imageio-ffmpeg pillow
+用法：python scripts/make_demo_video.py
+输出：docs/202425220211_梁焯毅_DEMO.mp4、docs/DEMO_字幕.srt
 """
 from __future__ import annotations
 
@@ -19,6 +18,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import wave
 from pathlib import Path
 
@@ -46,91 +46,93 @@ GOOD = (95, 208, 138)
 WARN = (255, 143, 90)
 FONT_B = "C:/Windows/Fonts/msyhbd.ttc"
 FONT_R = "C:/Windows/Fonts/msyh.ttc"
-FONT_MONO = "C:/Windows/Fonts/consola.ttf"
+FONT_MONO = "C:/Windows/Fonts/consolab.ttf"
 
+EDGE_CANDIDATES = [
+    r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+    r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+]
+
+# 每场：kind = cards | figure | terminal | web
 SCENES = [
     {
         "id": "s1",
+        "kind": "cards",
         "kicker": "开场",
         "title": "系统什么时候不该作答？",
         "bullets": [
             "骨干系统 CSC-RAG：客家话低资源问答，幻觉率 0.00%，准确率 76.42%",
-            "但 246 题里有 58 题答错，系统仍然“很自信”",
+            "但 246 题里 55 题作答答错（另有 3 例保守拒答）——系统仍然“很自信”",
             "本文新增：证据路径搜索 · 置信度校准 · 五档决策与显式弃权",
         ],
-        "figure": None,
         "cards": [
-            ("作答误答率", "0.226 → 0.117", WARN),
-            ("校准 ECE", "0.107 → 0.088", GOOD),
-            ("证据信号 AUROC", "0.577 → 0.796", GOOD),
-            ("风险-覆盖 AURC", "0.219 → 0.102", GOOD),
+            ("作答误答率", "0.226 → 0.124", WARN),
+            ("校准 Brier", "0.185 → 0.164", GOOD),
+            ("证据信号 AUROC", "0.577 → 0.643", GOOD),
+            ("风险-覆盖 AURC", "0.219 → 0.127", GOOD),
         ],
-        "narration": "人工智能期末课程论文演示：我在小组 CSC-RAG 之上回答一个问题——系统什么时候不该作答。",
+        "narration": "人工智能期末课程论文演示：在 CSC-RAG 之上回答一个问题，系统什么时候不该作答。",
     },
     {
         "id": "s2",
+        "kind": "figure",
         "kicker": "诊断",
         "title": "NLI 校验分，预测不了对错",
         "bullets": [
-            "现状：神经 NLI 校验分与“答案是否正确”的 AUROC 只有 0.577 / 0.612",
+            "神经 NLI 校验分与“答案是否正确”的 AUROC 只有 0.577 / 0.612",
             "平均置信 0.846 > 实际正确率 0.764 —— 系统性过度自信",
-            "陈述级证据支撑度 AUROC 0.796：判别力来自证据与陈述的对齐",
+            "陈述级证据支撑度（主口径，剔除元说明）：AUROC 0.643",
         ],
         "figure": "fig1_signal_auroc.png",
-        "narration": "先诊断：NLI 校验分预测答案对错，AUROC 只有 0.58；改成陈述级证据支撑度，AUROC 到 0.80。",
+        "narration": "先诊断：NLI 校验分预测对错，AUROC 只有 0.58；换成主口径的证据支撑度是 0.64。",
     },
     {
         "id": "s3",
-        "kicker": "模块①",
-        "title": "陈述级证据路径搜索（A* / MCTS）",
-        "bullets": [
-            "答案切为原子陈述 → 在证据句上用 A* 搜索 ≤2 跳支撑路径",
-            "98.8% 的陈述拿到可复核证据链，18.9% 靠桥接跳提升支撑",
-            "A* 14.7 次扩展 / 0.14 ms  vs  MCTS 167.4 次 / 0.56 ms（判别力相同）",
-        ],
-        "figure": "fig5_support_hist.png",
-        "narration": "模块一用 A 星搜索两跳证据路径，和 MCTS 判别力相同，但只需 14.7 次扩展，MCTS 要 167 次。",
+        "kind": "terminal",
+        "kicker": "模块① 现场运行",
+        "title": "证据路径搜索（A* / MCTS）",
+        "command": "python scripts/run_all.py",
+        "max_lines": 16,
+        "narration": "终端里跑实验脚本：A 星路径搜索与 MCTS 判别力一致，扩展量只有十四点八对一百六十七。",
     },
     {
         "id": "s4",
+        "kind": "figure",
         "kicker": "模块②",
         "title": "置信度校准：Tukey + Top-K 统计矩迁移",
         "bullets": [
-            "Tukey 幂变换修刻度 → Top-K 矩迁移做标准化 → logistic 标定",
-            "5 折交叉拟合（out-of-fold）：ECE 0.107 → 0.088，Brier 0.185 → 0.151",
-            "log-loss 1.084 → 0.498，AUROC 0.577 → 0.764",
+            "Tukey 幂变换修刻度 → Top-K 矩迁移做标准化 → logistic 标定（5 折交叉拟合）",
+            "Brier 0.185 → 0.164，log-loss 1.084 → 0.527",
+            "AUROC 0.577 → 0.752；ECE 0.107 → 0.112（10 箱、n=246，噪声内）",
         ],
         "figure": "fig2_reliability.png",
-        "narration": "模块二校准：Tukey 幂变换加 Top-K 矩迁移，ECE 从 0.107 降到 0.088，log-loss 从 1.08 降到 0.50。",
+        "narration": "模块二校准：Brier 从 0.185 降到 0.164，log-loss 从 1.08 降到 0.53。",
     },
     {
         "id": "s5",
-        "kicker": "模块③",
-        "title": "秩融合 + 五档决策码 + 显式弃权",
-        "bullets": [
-            "0.50·rank(证据支撑) + 0.30·rank(校准概率) + 0.20·rank(NLI 校验)",
-            "CONFIRMED / SUPPORTED / UNCERTAIN_ONLY / CONFLICTING / ABSTAIN",
-            "覆盖率 0.728 下误答率 0.226 → 0.117；4 例应暂缓全部不答",
-        ],
-        "figure": "fig3_risk_coverage.png",
-        "narration": "模块三秩融合五档决策；覆盖率 73%，误答率从 22.6% 降到 11.7%，该暂缓的四例全部不答。",
+        "kind": "web",
+        "kicker": "模块③ 看板实录",
+        "title": "五档决策码 + 显式弃权（按 CONFLICTING 筛选）",
+        "url": "dashboard/index.html?view=table&code=CONFLICTING&q=0013",
+        "narration": "模块三五档决策：看板按冲突筛选，证据不足的题一律不作答。",
     },
     {
         "id": "s6",
+        "kind": "figure",
         "kicker": "结论",
-        "title": "瓶颈已从“检索不到”转向“证据对齐 + 弃权”",
+        "title": "误答率 0.226 → 0.124，覆盖率 0.659",
         "bullets": [
             "负结果也如实报告：多跳不比 1 跳更准；支撑度直接当概率刻度会校准失败",
             "复现：pip install -r requirements.txt && python scripts/run_all.py（约 1 秒）",
             "github.com/linke12331/trust-rag",
         ],
         "figure": "fig4_policies.png",
-        "narration": "代码、数据、图表与论文都在 GitHub 仓库，一条命令复算全部结果。谢谢。",
+        "narration": "误答率从 22.6% 降到 12.4%，覆盖率仍近 66%；代码与论文都在 GitHub 仓库，谢谢。",
     },
 ]
 
 
-# ------------------------------ 绘图工具 ------------------------------- #
+# ------------------------------ 通用绘制 ------------------------------- #
 def font(path: str, size: int):
     return ImageFont.truetype(path, size)
 
@@ -152,29 +154,49 @@ def wrap(draw, text: str, fnt, max_w: int):
     return lines
 
 
-def render_slide(scene: dict, index: int, total: int) -> Path:
+def base_slide() -> tuple[Image.Image, ImageDraw.ImageDraw]:
     img = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(img)
-
-    # 顶部条
     d.rectangle([0, 0, W, 8], fill=ACCENT)
     d.text((80, 60), "trust-rag · 低资源语言检索增强推理的可信性", font=font(FONT_B, 30), fill=MUTED)
-    d.text((80, 110), scene["kicker"], font=font(FONT_B, 34), fill=ACCENT)
+    d.line([(80, H - 96), (W - 80, H - 96)], fill=(36, 49, 63), width=2)
+    d.text((80, H - 76), "202425220211 梁焯毅　·　github.com/linke12331/trust-rag",
+           font=font(FONT_R, 26), fill=MUTED)
+    return img, d
 
-    title_f = font(FONT_B, 62)
-    d.text((80, 165), scene["title"], font=title_f, fill=FG)
+
+def footer_page(d, index: int, total: int):
+    d.text((W - 200, H - 76), f"{index}/{total}", font=font(FONT_MONO, 28), fill=MUTED)
+
+
+def paste_figure(img, name: str, box=(1010, 330, 1840, 960)):
+    fig = Image.open(FIG / name).convert("RGB")
+    bw, bh = box[2] - box[0], box[3] - box[1]
+    scale = min(bw / fig.width, bh / fig.height)
+    fig = fig.resize((int(fig.width * scale), int(fig.height * scale)), Image.LANCZOS)
+    px = box[0] + (bw - fig.width) // 2
+    py = box[1] + (bh - fig.height) // 2
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([px - 14, py - 14, px + fig.width + 14, py + fig.height + 14], 14,
+                        fill=(255, 255, 255))
+    img.paste(fig, (px, py))
+
+
+def render_slide(scene: dict, index: int, total: int) -> Path:
+    img, d = base_slide()
+    d.text((80, 110), scene["kicker"], font=font(FONT_B, 34), fill=ACCENT)
+    d.text((80, 165), scene["title"], font=font(FONT_B, 58), fill=FG)
 
     has_fig = bool(scene.get("figure"))
-    text_w = 900 if has_fig else 1720
+    text_w = 880 if has_fig else 1720
     y = 300
     for b in scene.get("bullets", []):
-        f = font(FONT_R, 34)
+        f = font(FONT_R, 33)
         for line in wrap(d, "· " + b, f, text_w):
             d.text((84, y), line, font=f, fill=(207, 224, 240))
-            y += 52
-        y += 14
+            y += 50
+        y += 12
 
-    # 指标卡（第一屏）
     if scene.get("cards"):
         y += 20
         x = 84
@@ -182,30 +204,96 @@ def render_slide(scene: dict, index: int, total: int) -> Path:
             cw, ch = 420, 150
             d.rounded_rectangle([x, y, x + cw, y + ch], 16, fill=CARD, outline=(36, 49, 63))
             d.text((x + 26, y + 22), name, font=font(FONT_R, 28), fill=MUTED)
-            d.text((x + 26, y + 74), val, font=font(FONT_B, 44), fill=color)
+            d.text((x + 26, y + 74), val, font=font(FONT_B, 42), fill=color)
             x += cw + 20
             if x > 84 + 3 * (420 + 20):
                 x, y = 84, y + ch + 20
 
-    # 右侧图
     if has_fig:
-        path = FIG / scene["figure"]
-        fig = Image.open(path).convert("RGB")
-        box_w, box_h = 860, 700
-        scale = min(box_w / fig.width, box_h / fig.height)
-        fig = fig.resize((int(fig.width * scale), int(fig.height * scale)), Image.LANCZOS)
-        px = W - 70 - fig.width
-        py = 330 + (box_h - fig.height) // 2
-        d.rounded_rectangle([px - 14, py - 14, px + fig.width + 14, py + fig.height + 14], 14,
-                            fill=(255, 255, 255))
-        img.paste(fig, (px, py))
+        paste_figure(img, scene["figure"])
+    footer_page(d, index, total)
+    out = BUILD / f"slide_{index:02d}.png"
+    img.save(out)
+    return out
 
-    # 页脚
-    d.line([(80, H - 96), (W - 80, H - 96)], fill=(36, 49, 63), width=2)
-    d.text((80, H - 76), "202425220211 梁焯毅　·　github.com/linke12331/trust-rag",
-           font=font(FONT_R, 26), fill=MUTED)
+
+# ------------------------- 终端 / 看板 真实画面 ------------------------- #
+def run_and_capture(cmd: list[str]) -> list[str]:
+    """真跑一遍脚本，抓真实 stdout（终端场景的内容）。"""
+    env = dict(os.environ, PYTHONIOENCODING="utf-8")
+    res = subprocess.run(cmd, cwd=str(ROOT), capture_output=True, text=True,
+                         encoding="utf-8", errors="replace", env=env)
+    lines = [ln.rstrip() for ln in (res.stdout or "").splitlines() if ln.strip()]
+    return lines
+
+
+def render_terminal(scene: dict, index: int, total: int, lines: list[str]) -> Path:
+    img = Image.new("RGB", (W, H), (11, 15, 20))
+    d = ImageDraw.Draw(img)
+    # 窗口标题栏
+    d.rectangle([0, 0, W, 62], fill=(28, 34, 42))
+    for i, c in enumerate([(255, 95, 86), (255, 189, 46), (39, 201, 63)]):
+        d.ellipse([26 + i * 34, 22, 46 + i * 34, 42], fill=c)
+    d.text((150, 18), f"{scene['command']}  —  trust-rag", font=font(FONT_R, 26), fill=(170, 183, 197))
+
+    y = 158
+    d.text((60, y), "PS>", font=font(FONT_MONO, 30), fill=(120, 200, 120))
+    d.text((140, y), scene["command"], font=font(FONT_MONO, 30), fill=(230, 237, 243))
+    y += 58
+    for ln in lines[: scene.get("max_lines", 16)]:
+        color = (140, 200, 255) if ln.startswith("==") else (205, 214, 224)
+        if "AUROC" in ln:
+            color = (232, 238, 245)
+        d.text((60, y), ln[:118], font=font(FONT_R, 27), fill=color)
+        y += 42
+        if y > H - 110:
+            break
+    # 角标
+    d.rectangle([0, 0, W, 8], fill=ACCENT)
+    d.text((60, 92), scene["kicker"], font=font(FONT_B, 30), fill=ACCENT)
     d.text((W - 200, H - 76), f"{index}/{total}", font=font(FONT_MONO, 28), fill=MUTED)
+    d.text((80, H - 76), "202425220211 梁焯毅　·　真实运行输出", font=font(FONT_R, 26), fill=MUTED)
+    out = BUILD / f"slide_{index:02d}.png"
+    img.save(out)
+    return out
 
+
+def find_edge() -> str | None:
+    for p in EDGE_CANDIDATES:
+        if os.path.exists(p):
+            return p
+    return None
+
+
+def render_web(scene: dict, index: int, total: int) -> Path:
+    """用无头 Edge 打开看板的某个真实筛选状态并截图，再套上浏览器外框。"""
+    edge = find_edge()
+    shot = BUILD / f"shot_{index:02d}.png"
+    path_part, _, query = scene["url"].partition("?")
+    url = (ROOT / path_part).resolve().as_uri() + ("?" + query if query else "")
+    if edge:
+        subprocess.run([edge, "--headless=new", "--disable-gpu", "--hide-scrollbars",
+                        "--window-size=1680,1050", f"--screenshot={shot}", url],
+                       capture_output=True, timeout=120)
+    if not edge or not shot.exists():
+        raise RuntimeError("无头 Edge 截图失败，请检查 msedge.exe 是否可用")
+    img, d = base_slide()
+    d.text((80, 84), scene["kicker"], font=font(FONT_B, 34), fill=ACCENT)
+    d.text((80, 130), scene["title"], font=font(FONT_B, 46), fill=FG)
+    # 浏览器外框
+    top, left = 220, 80
+    box_w, box_h = W - 2 * left, H - top - 120
+    d.rounded_rectangle([left, top, left + box_w, top + box_h], 14, fill=(28, 34, 42))
+    d.rectangle([left, top, left + box_w, top + 52], fill=(38, 46, 56))
+    for i, c in enumerate([(255, 95, 86), (255, 189, 46), (39, 201, 63)]):
+        d.ellipse([left + 22 + i * 32, top + 18, left + 40 + i * 32, top + 36], fill=c)
+    d.text((left + 130, top + 14), "file:///" + scene["url"], font=font(FONT_R, 24),
+           fill=(170, 183, 197))
+    page = Image.open(shot).convert("RGB")
+    scale = min((box_w - 16) / page.width, (box_h - 64) / page.height)
+    page = page.resize((int(page.width * scale), int(page.height * scale)), Image.LANCZOS)
+    img.paste(page, (left + 8, top + 58))
+    footer_page(d, index, total)
     out = BUILD / f"slide_{index:02d}.png"
     img.save(out)
     return out
@@ -244,17 +332,25 @@ def make(rate: str) -> tuple[float, list[dict]]:
     BUILD.mkdir(parents=True, exist_ok=True)
     timeline = []
     t = 0.0
+    total = len(SCENES)
+    term_lines = None
     for i, scene in enumerate(SCENES, 1):
-        slide = render_slide(scene, i, len(SCENES))
+        if scene["kind"] == "terminal":
+            if term_lines is None:
+                print("  真跑一遍 scripts/run_all.py 以抓取终端输出 …")
+                term_lines = run_and_capture([sys.executable, "scripts/run_all.py"])
+            slide = render_terminal(scene, i, total, term_lines)
+        elif scene["kind"] == "web":
+            slide = render_web(scene, i, total)
+        else:
+            slide = render_slide(scene, i, total)
         mp3 = BUILD / f"narr_{i:02d}.mp3"
         wav = BUILD / f"narr_{i:02d}.wav"
         asyncio.run(tts(scene["narration"], mp3, rate))
         dur = to_wav(mp3, wav)
         lead, tail = 0.45, 0.55
-        timeline.append(
-            {"index": i, "slide": slide, "wav": wav, "dur": dur + lead + tail,
-             "lead": lead, "tail": tail, "start": t, "text": scene["narration"]}
-        )
+        timeline.append({"index": i, "slide": slide, "wav": wav, "dur": dur + lead + tail,
+                         "lead": lead, "tail": tail, "start": t, "text": scene["narration"]})
         t += dur + lead + tail
     return t, timeline
 
@@ -296,9 +392,8 @@ def write_srt(timeline: list[dict]) -> None:
     lines = []
     for n, item in enumerate(timeline, 1):
         start = item["start"] + item["lead"]
-        end = item["start"] + item["lead"] + item["dur"] - item["lead"] - item["tail"]
+        end = item["start"] + item["dur"] - item["tail"]
         text = item["text"]
-        # 长句按标点断成两行
         if len(text) > 26:
             parts = re.split(r"(?<=[，；：。])", text)
             mid = len(parts) // 2
@@ -317,7 +412,6 @@ def main() -> None:
         print(f"总时长 {total:.1f}s 偏长，提高语速到 {rate} 重来")
         shutil.rmtree(BUILD, ignore_errors=True)
         total, timeline = make(rate)
-
     audio = BUILD / "narration.wav"
     build_audio(timeline, audio)
     build_video(timeline, audio)
